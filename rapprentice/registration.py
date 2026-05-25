@@ -16,7 +16,8 @@ index name conventions:
 from __future__ import division
 import numpy as np
 import scipy.spatial.distance as ssd
-from rapprentice import tps, svds, math_utils
+# from rapprentice import tps, svds, math_utils
+from . import tps
 # from svds import svds
 
 
@@ -165,7 +166,7 @@ def unscale_tps_3d(f, src_params, targ_params):
     assert len(f.trans_g) == 3
     p,q = src_params
     r,s = targ_params
-    print p,q,r,s
+    print(p,q,r,s)
     fnew = ThinPlateSpline()
     fnew.x_na = (f.x_na  - q[None,:])/p 
     fnew.w_ng = f.w_ng * p / r
@@ -210,7 +211,7 @@ def tps_rpm(x_nd, y_md, n_iter = 20, reg_init = .1, reg_final = .001, rad_init =
         f = ThinPlateSpline(d)
         # f.trans_g = np.median(y_md,axis=0) - np.median(x_nd,axis=0)
 
-    for i in xrange(n_iter):
+    for i in range(n_iter):
         xwarped_nd = f.transform_points(x_nd)
         corr_nm = calc_correspondence_matrix(xwarped_nd, y_md, r=rads[i], p=.1, max_iter=10)
 
@@ -249,7 +250,7 @@ def tps_rpm_bij(x_nd, y_md, n_iter = 20, reg_init = .1, reg_final = .001, rad_in
 
     # r_N = None
     
-    for i in xrange(n_iter):
+    for i in range(n_iter):
         xwarped_nd = f.transform_points(x_nd)
         ywarped_md = g.transform_points(y_md)
         
@@ -307,7 +308,7 @@ def balance_matrix3(prob_nm, max_iter, p, outlierfrac, r_N = None):
     
     if r_N is None: r_N = np.ones(n+1,'f4')
 
-    for _ in xrange(max_iter):
+    for _ in range(max_iter):
         c_M = b_M/r_N.dot(prob_NM)
         r_N = a_N/prob_NM.dot(c_M)
 
@@ -319,7 +320,7 @@ def balance_matrix3(prob_nm, max_iter, p, outlierfrac, r_N = None):
 def balance_matrix(prob_nm, p, max_iter=20, ratio_err_tol=1e-3):
     n,m = prob_nm.shape
     pnoverm = (float(p)*float(n)/float(m))
-    for _ in xrange(max_iter):
+    for _ in range(max_iter):
         colsums = pnoverm + prob_nm.sum(axis=0)        
         prob_nm /=  + colsums[None,:]
         rowsums = p + prob_nm.sum(axis=1)

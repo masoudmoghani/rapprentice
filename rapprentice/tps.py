@@ -6,7 +6,7 @@ Functions for fitting and applying thin plate spline transformations
 import numpy as np
 import scipy.spatial.distance as ssd
 import scipy.optimize as opt
-from rapprentice.colorize import colorize
+from .colorize import colorize
 
 VERBOSE = False
 ENABLE_SLOW_TESTS = False
@@ -68,7 +68,7 @@ def tps_grad(x_ma, lin_ag, _trans_g, w_ng, x_na):
     grad_mga = np.empty((M,D,D))
 
     lin_ga = lin_ag.T
-    for a in xrange(D):
+    for a in range(D):
         diffa_mn = x_ma[:,a][:,None] - x_na[:,a][None,:]
         grad_mga[:,:,a] = lin_ga[None,:,a] - np.dot(nan2zero(diffa_mn/dist_mn),w_ng)
     return grad_mga
@@ -86,7 +86,7 @@ def tps_nr_grad(x_ma, lin_ag, _trans_g, w_ng, x_na, return_tuple = False):
 
     grad_mga = np.empty((M,D,D))
     lin_ga = lin_ag.T
-    for a in xrange(D):
+    for a in range(D):
         grad_mga[:,:,a] = lin_ga[None,:,a] - np.dot(nan2zero(diffs_mna[:,:,a]/dists_mn),w_ng)
 
     # m n g a b
@@ -116,7 +116,7 @@ def tps_nr_err(x_ma, lin_ag, trans_g, w_ng, x_na):
 
     grad_mga = tps_grad(x_ma, lin_ag, trans_g, w_ng, x_na)
     err_mab = np.empty((M,D,D))
-    for m in xrange(M):
+    for m in range(M):
         err_mab[m] = np.dot(grad_mga[m].T, grad_mga[m]) - np.eye(D)
     return err_mab.flatten()
 
@@ -129,7 +129,7 @@ def tps_cost(lin_ag, trans_g, w_ng, x_na, y_ng, bend_coef, K_nn=None, return_tup
     if wt_n is None: wt_n = np.ones(len(x_na))
     ypred_ng = np.dot(K_nn, w_ng) + np.dot(x_na, lin_ag) + trans_g[None,:]
     res_cost = (wt_n[:,None] * (ypred_ng - y_ng)**2).sum()
-    bend_cost = bend_coef * sum(np.dot(w_ng[:,g], np.dot(K_nn, w_ng[:,g])) for g in xrange(D))
+    bend_cost = bend_coef * sum(np.dot(w_ng[:,g], np.dot(K_nn, w_ng[:,g])) for g in range(D))
     if return_tuple:
         return res_cost, bend_cost, res_cost + bend_cost
     else:
@@ -140,7 +140,7 @@ def tps_nr_cost_eval(lin_ag, trans_g, w_ng, x_na, y_ng, xnr_ma, bend_coef, nr_co
     if K_nn is None: K_nn = tps_kernel_matrix(x_na)
     ypred_ng = np.dot(K_nn, w_ng) + np.dot(x_na, lin_ag) + trans_g[None,:]
     res_cost = ((ypred_ng - y_ng)**2).sum()
-    bend_cost = bend_coef * sum(np.dot(w_ng[:,g], np.dot(K_nn, w_ng[:,g])) for g in xrange(D))
+    bend_cost = bend_coef * sum(np.dot(w_ng[:,g], np.dot(K_nn, w_ng[:,g])) for g in range(D))
     nr_cost = nr_coef * (tps_nr_err(xnr_ma, lin_ag, trans_g, w_ng, x_na)**2).sum()
     if return_tuple:
         return res_cost, bend_cost, nr_cost, res_cost + bend_cost + nr_cost
@@ -159,7 +159,7 @@ def tps_nr_cost_eval_general(lin_ag, trans_g, w_eg, x_ea, y_ng, nr_ma, bend_coef
     
     ypred_ng = np.dot(K_ne, w_eg) + np.dot(x_na, lin_ag) + trans_g[None,:]
     res_cost = ((ypred_ng - y_ng)**2).sum()
-    bend_cost = bend_coef * sum(np.dot(w_eg[:,g], np.dot(-K_ee, w_eg[:,g])) for g in xrange(D))
+    bend_cost = bend_coef * sum(np.dot(w_eg[:,g], np.dot(-K_ee, w_eg[:,g])) for g in range(D))
     nr_cost = nr_coef * (tps_nr_err(nr_ma, lin_ag, trans_g, w_eg, x_ea)**2).sum()
     if return_tuple:
         return res_cost, bend_cost, nr_cost, res_cost + bend_cost + nr_cost
@@ -297,12 +297,12 @@ def tps_nr_fit(x_na, y_ng, bend_coef, nr_ma, nr_coef, method="newton"):
     Bend_nn[4:, 4:] = - N_nq.T.dot(K_nn.dot(N_nq))
     
     n_iter=60
-    for i in xrange(n_iter):
+    for i in range(n_iter):
         X_ng = np.r_[lin_ag, trans_g[None,:], N_nq.T.dot(w_ng)]
 
         res_cost, bend_cost, nr_cost, fval = tps_nr_cost_eval(lin_ag, trans_g, w_ng, x_na, y_ng, nr_ma, bend_coef, nr_coef, return_tuple=True)
-        if VERBOSE: print colorize("iteration %i, cost %.3e"%(i, fval), 'red'),
-        if VERBOSE: print "= %.3e (res) + %.3e (bend) + %.3e (nr)"%(res_cost, bend_cost, nr_cost)
+        if VERBOSE: print(colorize("iteration %i, cost %.3e"%(i, fval), 'red'), end='')
+        if VERBOSE: print("= %.3e (res) + %.3e (bend) + %.3e (nr)"%(res_cost, bend_cost, nr_cost))
                 
         
         Jl_zcg, Jt_zg, Jw_zng = tps_nr_grad(nr_ma, lin_ag, trans_g, w_ng, x_na, return_tuple=True)
@@ -311,7 +311,7 @@ def tps_nr_fit(x_na, y_ng, bend_coef, nr_ma, nr_coef, method="newton"):
         
         if method == "newton":
             fullstep_ng = np.empty((N,D))
-            for g in xrange(D):
+            for g in range(D):
                 J_zn = np.c_[Jl_zcg[:,g::D], Jt_zg[:,g::D], Jw_zng[:,g::D].dot(N_nq)]
                 JJ_nn = np.dot(J_zn.T, J_zn)
                 A = nr_coef*JJ_nn + QQ_nn + bend_coef*Bend_nn
@@ -334,7 +334,7 @@ def tps_nr_fit(x_na, y_ng, bend_coef, nr_ma, nr_coef, method="newton"):
             
             
             grad_ng = np.empty((N,D))
-            for g in xrange(D-1,-1,-1):
+            for g in range(D-1,-1,-1):
                 Jnr_zn = np.c_[Jl_zcg[:,g::D], Jt_zg[:,g::D], Jw_zng[:,g::D].dot(N_nq)]
                 grad_ng[:,g] = 2 * nr_coef * nrerr_z.dot(Jnr_zn) \
                     + 2 * Q_nn.T.dot(Q_nn.dot(X_ng[:,g]) - y_ng[:,g]) \
@@ -354,12 +354,12 @@ def tps_nr_fit(x_na, y_ng, bend_coef, nr_ma, nr_coef, method="newton"):
             cand_X_ng = X_ng + fullstep_ng*stepsize
             cand_lin_ag, cand_trans_g, cand_w_ng = cand_X_ng[:D], cand_X_ng[D], N_nq.dot(cand_X_ng[D+1:])
             fval_cand = tps_nr_cost_eval(cand_lin_ag, cand_trans_g, cand_w_ng, x_na, y_ng, nr_ma, bend_coef, nr_coef)
-            if VERBOSE: print "stepsize: %.1g, fval: %.3e"%(stepsize, fval_cand)
+            if VERBOSE: print("stepsize: %.1g, fval: %.3e"%(stepsize, fval_cand))
             if fval_cand < fval:
                 cost_improved = True
                 break
         if not cost_improved:
-            if VERBOSE: print "couldn't improve objective"
+            if VERBOSE: print("couldn't improve objective")
             break
 
             
@@ -417,7 +417,7 @@ def tps_nr_fit_enhanced(x_na, y_ng, bend_coef, nr_ma, nr_coef):
     assert w_eg.shape == (E, D)
     
     n_iter=40
-    for i in xrange(n_iter):
+    for i in range(n_iter):
         
         
         # if plotting and i%plotting==0:
@@ -432,15 +432,15 @@ def tps_nr_fit_enhanced(x_na, y_ng, bend_coef, nr_ma, nr_coef):
                     N_eq.T.dot(w_eg)]
 
         res_cost, bend_cost, nr_cost, fval = tps_nr_cost_eval_general(lin_ag, trans_g, w_eg, x_ea, y_ng, nr_ma, bend_coef, nr_coef, return_tuple=True)
-        if VERBOSE: print colorize("iteration %i, cost %.3e"%(i, fval), 'red'),
-        if VERBOSE: print "= %.3e (res) + %.3e (bend) + %.3e (nr)"%(res_cost, bend_cost, nr_cost)
+        if VERBOSE: print(colorize("iteration %i, cost %.3e"%(i, fval), 'red'), end='')
+        if VERBOSE: print("= %.3e (res) + %.3e (bend) + %.3e (nr)"%(res_cost, bend_cost, nr_cost))
                 
         
         Jl_zcg, Jt_zg, Jw_zeg = tps_nr_grad(nr_ma, lin_ag, trans_g, w_eg, x_ea, return_tuple=True)
         nrerr_z = tps_nr_err(nr_ma, lin_ag, trans_g, w_eg, x_ea)        
         
         fullstep_fg = np.empty((F,D))
-        for g in xrange(D):
+        for g in range(D):
             J_zf = np.c_[Jl_zcg[:,g::D], Jt_zg[:,g::D], Jw_zeg[:,g::D].dot(N_eq)]
             JJ_ff = np.dot(J_zf.T, J_zf)
             A_ff = nr_coef*JJ_ff + QQ_ff + bend_coef*Bend_ff
@@ -453,12 +453,12 @@ def tps_nr_fit_enhanced(x_na, y_ng, bend_coef, nr_ma, nr_coef):
             cand_X_fg = X_fg + fullstep_fg*stepsize
             cand_lin_ag, cand_trans_g, cand_w_eg = cand_X_fg[:D], cand_X_fg[D], N_eq.dot(cand_X_fg[D+1:])
             fval_cand = tps_nr_cost_eval_general(cand_lin_ag, cand_trans_g, cand_w_eg, x_ea, y_ng, nr_ma, bend_coef, nr_coef, return_tuple=False)
-            if VERBOSE: print "stepsize: %.1g, fval: %.3e"%(stepsize, fval_cand)
+            if VERBOSE: print("stepsize: %.1g, fval: %.3e"%(stepsize, fval_cand))
             if fval_cand < fval:
                 cost_improved = True
                 break
         if not cost_improved:
-            if VERBOSE: print "couldn't improve objective"
+            if VERBOSE: print("couldn't improve objective")
             break
 
             
@@ -509,32 +509,32 @@ def tps_fit_regrot(x_na, y_ng, bend_coef, rfunc, wt_n=None, max_iter = 1, inner_
         lin_ag, trans_g, w_ng = tps_fit3(x_na, y_ng, bend_coef, .01, wt_n)
     else:
         lin_ag = l_init
-        if True: print "initializing rotation with\n ",lin_ag
+        if True: print("initializing rotation with\n ",lin_ag)
         trans_g, w_ng = tps_fit_fixedrot(x_na, y_ng, bend_coef, lin_ag, K_nn, wt_n)
     #w_ng *= 0
     Q_nn = np.eye(N) - np.outer(np.ones(N), np.ones(N))/N
-    for _ in xrange(max_iter):
+    for _ in range(max_iter):
         e_ng = y_ng - K_nn.dot(w_ng)
         xQe_ag = x_na.T.dot(Q_nn).dot(e_ng)
         xQx_aa = x_na.T.dot(Q_nn).dot(x_na)
         eQe_g = ((e_ng - e_ng.mean(axis=0))**2).sum(axis=0)
         def f(x): 
             b_ag = x.reshape(3,3)
-            out = sum([b_ag[:,i].T.dot(xQx_aa).dot(b_ag[:,i]) - 2*b_ag[:,i].T.dot(xQe_ag[:,i]) + eQe_g[i] for i in xrange(3)]) + rfunc(b_ag)
+            out = sum([b_ag[:,i].T.dot(xQx_aa).dot(b_ag[:,i]) - 2*b_ag[:,i].T.dot(xQe_ag[:,i]) + eQe_g[i] for i in range(3)]) + rfunc(b_ag)
             return out
         x0 = lin_ag.flatten()
         (soln, fopt,_,_,_,_,allsolns) = opt.fmin_powell(f, x0, maxiter=inner_max_iter, disp=bool(VERBOSE), retall=True, full_output=True)
         if not np.isfinite(soln).all(): 
-            print "warning, optimization gave infinite result"
+            print("warning, optimization gave infinite result")
             soln = allsolns[-2]
         if not np.isfinite(fopt):
             soln = lin_ag
-            print "warning, optimization gave fopt=infinity"
+            print("warning, optimization gave fopt=infinity")
         lin_ag = soln.reshape(3,3)
         assert np.isfinite(lin_ag).all()
         trans_g, w_ng = tps_fit_fixedrot(x_na, y_ng, bend_coef, lin_ag, K_nn, wt_n)
     #trans_g = y_ng.mean(axis=0) - tps_eval(x_na, lin_ag, np.zeros(3), w_ng, x_na).mean(axis=0)
-    if VERBOSE: print "rotation result", lin_ag
+    if VERBOSE: print("rotation result", lin_ag)
     return lin_ag, trans_g, w_ng
 
 #def tps_fit_regrot2(x_na, y_ng, bend_coef, rfunc, wt_n=None, max_iter = 20):

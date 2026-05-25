@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rapprentice"
+version = "0.1.0"
+description = "Thin Plate Spline (TPS) fitting, evaluation, and non-rigid point cloud registration. Ported to Python 3."
+readme = "README"
+license = "BSD-2-Clause"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy"]
+
+[project.urls]
+Homepage = "https://github.com/joschu/rapprentice"
+
+[tool.setuptools]
+packages = ["rapprentice"]
